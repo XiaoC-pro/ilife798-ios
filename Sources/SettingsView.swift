@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -89,7 +90,20 @@ struct LogView: View {
         }
         .navigationTitle("调试日志")
         .toolbar {
-            Button("清空") { session.logs.removeAll() }
+            ToolbarItem(placement: .topBarLeading) {
+                Button("清空") { session.logs.removeAll() }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    UIPasteboard.general.string = session.logs.joined(separator: "\n")
+                    session.banner = "日志已复制到剪贴板（\(session.logs.count) 行）"
+                } label: {
+                    Label("复制全部", systemImage: "doc.on.doc")
+                }
+                ShareLink(item: session.logs.joined(separator: "\n")) {
+                    Label("分享", systemImage: "square.and.arrow.up")
+                }
+            }
         }
     }
 }
