@@ -96,3 +96,5 @@ build_target() {
 
 build_target ILife798 ILife798
 build_target ILife798Probe ILife798Probe
+build_target ILife798StageA ILife798StageA
+build_target ILife798StageB ILife798StageB

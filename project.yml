@@ -59,3 +59,49 @@ targets:
         DEVELOPMENT_TEAM: ""
         SUPPORTS_MACCATALYST: NO
 
+  # 诊断 A：编译全部源码 + 链接全部系统框架，但不创建 Session、不渲染正式界面。
+  ILife798StageA:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: ILife798StageA
+        PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios.stagea
+        MARKETING_VERSION: "3.1.10"
+        CURRENT_PROJECT_VERSION: "2"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: STAGE_A
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: NO
+
+  # 诊断 B：创建 Session（触发 ApiClient.shared / URLSession / UserDefaults），但不渲染 RootView。
+  ILife798StageB:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: ILife798StageB
+        PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios.stageb
+        MARKETING_VERSION: "3.1.10"
+        CURRENT_PROJECT_VERSION: "2"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: STAGE_B
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: NO
+
