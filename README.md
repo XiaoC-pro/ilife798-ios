@@ -6,9 +6,16 @@
 
 ---
 
-## 一、先说清楚：这里为什么没有现成 .ipa
+## 一、现成 ipa（推荐）
 
-打 iOS 包必须用 Apple 的 `xcodebuild`，只能在 macOS 上跑。当前开发环境是 Windows，没有 Xcode，所以给你的是**可直接编译的完整工程 + 一条零 Mac 的出包流水线**，两步拿到 ipa 文件，然后你用 Sideloadly 签。
+最新的可用 ipa 直接挂在 **Releases**：
+
+- `ILife798-v1.0.0-adhoc.ipa` —— 已 ad-hoc 重签，Sideloadly / 爱思助手 / TrollStore 直接装；不需要开发者证书；
+- `ILife798-v1.0.0-unsigned.ipa` —— 未签名原始包，自带证书自己签。
+
+首次打开若提示「未受信任的开发者」：设置 → 通用 → VPN 与设备管理 → 信任该描述文件。Bundle ID 建议在自己的签名工具里改成唯一值，不影响接口。
+
+**登录协议（2026-11 起服务端强制验签）**：登录必须伪装成官方 iOS 客户端身份——`User-Agent: iLife798/3.1.9 (iPhone; iOS 17.0; Scale/3.00) iOS_ilife798_3.1.9`、`VersionCode: 3.1.9`、**不发** `ApplicationType`；查询串只带 `?sign=md5("authCode=<短信码>&un=<手机号>" + 登录盐)`，请求体只带 `authCode` 与 `un`。本工程已按此实现，登录拿到的 token 不绑定登录身份，后续设备接口照常。
 
 功能对照：
 
