@@ -54,6 +54,11 @@ enum AppConfig {
         set { store.set(newValue, forKey: "cfg.signSalt") }
     }
 
+    /// 登录签名盐（APP_SIGN_SALT）。官方 /acc/login 的查询串签名用：
+    /// sign = md5("authCode=<短信码>&un=<手机号>" + 盐)。
+    /// 该盐从第三方可用客户端二进制里取出，官方 APK 里它被放进原生库 liboct.so。
+    static let loginSignSalt = "AbCdEfGhIjKlMnOpQrStUvWxYz12345"
+
     static var gatewayTrimmed: String {
         var g = gateway.trimmingCharacters(in: .whitespacesAndNewlines)
         while g.hasSuffix("/") { g.removeLast() }

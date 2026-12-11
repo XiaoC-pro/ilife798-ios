@@ -327,11 +327,15 @@ final class ApiClient: @unchecked Sendable {
         return jStr(obj["msg"]) ?? "验证码已发送"
     }
 
-    /// 登录：body {"authCode": 短信码, "un": 手机号}
-    /// 实测服务端不校验 sign；cid 是广告渠道 ID，塞进去反而会触发「请升级最新版应用」，故不发。
+    /// 登录：官方 `LoginParm` 只有三个字段 {un, authCode, openCode}，并且查询串上带 sign。
+    /// 官方签名：sign = md5("authCode=<短信码>&un=<手机号>" + APP_SIGN_SALT)
+    /// 缺 openCode / 缺 sign 都会被后端当成「非正版客户端」→ 回「请升级最新版应用」。
     func login(phone: String, smsCode: String, channel: Channel) async throws -> (token: String, uid: String) {
-        let body: [String: Any] = ["authCode": smsCode, "un": phone]
-        let obj = try await call("/acc/login", method: "POST", body: body, channel: channel)
+        let raw = "authCode=\(smsCode)&un=\(phone)" + AppConfig.loginSignSalt
+        let sign = Signer.md5(raw)
+        let query = ["authCode": smsCode, "openCode": "", "un": phone, "sign": sign]
+        let body: [String: Any] = ["openCode": "", "authCode": smsCode, "un": phone, "sign": sign]
+        let obj = try await call("/acc/login", method: "POST", query: query, body: body, channel: channel)
         let al = jObj(jObj(obj["data"])?["al"])
         let token = jStr(al?["token"]) ?? ""
         let uid = jStr(al?["uid"]) ?? ""
