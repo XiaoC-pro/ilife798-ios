@@ -1,4 +1,4 @@
-﻿name: ILife798
+name: ILife798
 options:
   bundleIdPrefix: com.github.ilife798
   deploymentTarget:
@@ -29,6 +29,28 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Support/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        SUPPORTS_MACCATALYST: NO
+
+  # 诊断探针：只有一个 Text，其余工程设置与正式包一致（同一个 bundle id）。
+  # 用同一个自签工具签它，用来判断闪退是「签名/plist 这一层」还是「正式包代码」。
+  ILife798Probe:
+    type: application
+    platform: iOS
+    sources:
+      - path: Probe
+    settings:
+      base:
+        PRODUCT_NAME: ILife798Probe
+        PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios
+        MARKETING_VERSION: "3.1.10"
+        CURRENT_PROJECT_VERSION: "2"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Support/Probe-Info.plist
         CODE_SIGN_STYLE: Automatic
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGNING_ALLOWED: NO

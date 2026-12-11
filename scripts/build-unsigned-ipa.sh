@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # 在 macOS 上打未签名 IPA（后续用 Sideloadly / AltStore / ESign 自签安装）
+# 一次产出两个包：
+#   ILife798-v<版本>-b<构建号>-unsigned.ipa        正式包
+#   ILife798Probe-v<版本>-b<构建号>-unsigned.ipa   诊断探针（只有一个 Text，bundle id 与正式包相同）
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,29 +29,39 @@ fi
 rm -rf build
 mkdir -p build/dist
 
-xcodebuild \
-  -project ILife798.xcodeproj \
-  -scheme ILife798 \
-  -configuration Release \
-  -destination 'generic/platform=iOS' \
-  -archivePath build/ILife798.xcarchive \
-  CODE_SIGNING_ALLOWED=NO \
-  CODE_SIGNING_REQUIRED=NO \
-  CODE_SIGN_IDENTITY="" \
-  archive
+build_target() {
+  local target="$1"
+  local stem="$2"
 
-APP="build/ILife798.xcarchive/Products/Applications/ILife798.app"
-if [ ! -d "$APP" ]; then
-  echo "archive 里没有 ILife798.app，编译失败" >&2
-  exit 1
-fi
+  xcodebuild \
+    -project ILife798.xcodeproj \
+    -scheme "$target" \
+    -configuration Release \
+    -destination 'generic/platform=iOS' \
+    -archivePath "build/${target}.xcarchive" \
+    CODE_SIGNING_ALLOWED=NO \
+    CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGN_IDENTITY="" \
+    archive
 
-STAGE="$(mktemp -d)"
-mkdir -p "$STAGE/Payload"
-cp -R "$APP" "$STAGE/Payload/"
-OUT="$ROOT/build/dist/ILife798-v${VERSION}-b${BUILD}-unsigned.ipa"
-( cd "$STAGE" && ditto -c -k --keepParent Payload "$OUT" )
-rm -rf "$STAGE"
+  local app="build/${target}.xcarchive/Products/Applications/${target}.app"
+  if [ ! -d "$app" ]; then
+    echo "archive 里没有 ${target}.app，编译失败" >&2
+    exit 1
+  fi
 
-echo "==> 生成：$OUT"
-unzip -l "$OUT" | head -n 8
+  local stage out
+  stage="$(mktemp -d)"
+  mkdir -p "$stage/Payload"
+  cp -R "$app" "$stage/Payload/"
+  rm -rf "$stage/Payload/${target}.app/_CodeSignature"
+  out="$ROOT/build/dist/${stem}-v${VERSION}-b${BUILD}-unsigned.ipa"
+  ( cd "$stage" && ditto -c -k --keepParent Payload "$out" )
+  rm -rf "$stage"
+
+  echo "==> 生成：$out"
+  unzip -l "$out" | head -n 12
+}
+
+build_target ILife798 ILife798
+build_target ILife798Probe ILife798Probe
