@@ -7,6 +7,8 @@ cd "$ROOT"
 
 VERSION="$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml | head -1)"
 VERSION="${IPA_VERSION:-${VERSION:-1.0.0}}"
+BUILD="$(sed -n 's/.*CURRENT_PROJECT_VERSION: "\(.*\)"/\1/p' project.yml | head -1)"
+BUILD="${BUILD:-1}"
 
 command -v xcodebuild >/dev/null 2>&1 || {
   echo "需要 macOS + Xcode 16 或更高版本（xcodebuild 不存在）" >&2
@@ -44,7 +46,7 @@ fi
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/Payload"
 cp -R "$APP" "$STAGE/Payload/"
-OUT="$ROOT/build/dist/ILife798-v${VERSION}-unsigned.ipa"
+OUT="$ROOT/build/dist/ILife798-v${VERSION}-b${BUILD}-unsigned.ipa"
 ( cd "$STAGE" && ditto -c -k --keepParent Payload "$OUT" )
 rm -rf "$STAGE"
 
