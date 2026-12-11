@@ -1,4 +1,4 @@
-﻿name: ILife798
+name: ILife798
 options:
   bundleIdPrefix: com.github.ilife798
   deploymentTarget:
@@ -35,7 +35,9 @@ targets:
         DEVELOPMENT_TEAM: ""
         SUPPORTS_MACCATALYST: NO
 
-  # 璇婃柇鎺㈤拡锛氬彧鏈変竴涓?Text锛屽叾浣欏伐绋嬭缃笌姝ｅ紡鍖呬竴鑷达紙鍚屼竴涓?bundle id锛夈€?  # 鐢ㄥ悓涓€涓嚜绛惧伐鍏风瀹冿紝鐢ㄦ潵鍒ゆ柇闂€€鏄€岀鍚?plist 杩欎竴灞傘€嶈繕鏄€屾寮忓寘浠ｇ爜銆嶃€?  ILife798Probe:
+  # 诊断探针：只有一个 Text，bundle id / Info.plist / 图标与正式包一致。
+  # 已用它排除签名链路问题，保留以便以后复现「工具或环境」类故障。
+  ILife798Probe:
     type: application
     platform: iOS
     sources:
@@ -56,49 +58,3 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         DEVELOPMENT_TEAM: ""
         SUPPORTS_MACCATALYST: NO
-
-  # 璇婃柇 A锛氱紪璇戝叏閮ㄦ簮鐮?+ 閾炬帴鍏ㄩ儴绯荤粺妗嗘灦锛屼絾涓嶅垱寤?Session銆佷笉娓叉煋姝ｅ紡鐣岄潰銆?  ILife798StageA:
-    type: application
-    platform: iOS
-    sources:
-      - path: Sources
-    settings:
-      base:
-        PRODUCT_NAME: ILife798StageA
-        PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios.stagea
-        MARKETING_VERSION: "3.1.10"
-        CURRENT_PROJECT_VERSION: "3"
-        TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: NO
-        INFOPLIST_FILE: Support/Info.plist
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: STAGE_A
-        CODE_SIGN_STYLE: Automatic
-        CODE_SIGNING_REQUIRED: NO
-        CODE_SIGNING_ALLOWED: NO
-        DEVELOPMENT_TEAM: ""
-        SUPPORTS_MACCATALYST: NO
-
-  # 璇婃柇 B锛氬垱寤?Session锛堣Е鍙?ApiClient.shared / URLSession / UserDefaults锛夛紝浣嗕笉娓叉煋 RootView銆?  ILife798StageB:
-    type: application
-    platform: iOS
-    sources:
-      - path: Sources
-    settings:
-      base:
-        PRODUCT_NAME: ILife798StageB
-        PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios.stageb
-        MARKETING_VERSION: "3.1.10"
-        CURRENT_PROJECT_VERSION: "3"
-        TARGETED_DEVICE_FAMILY: "1"
-        GENERATE_INFOPLIST_FILE: NO
-        INFOPLIST_FILE: Support/Info.plist
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        SWIFT_ACTIVE_COMPILATION_CONDITIONS: STAGE_B
-        CODE_SIGN_STYLE: Automatic
-        CODE_SIGNING_REQUIRED: NO
-        CODE_SIGNING_ALLOWED: NO
-        DEVELOPMENT_TEAM: ""
-        SUPPORTS_MACCATALYST: NO
-
-
