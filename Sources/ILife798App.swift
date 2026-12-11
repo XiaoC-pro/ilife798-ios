@@ -24,9 +24,12 @@ struct ILife798App: App {
 
     var body: some Scene {
         WindowGroup {
+            // 注意顺序：.environmentObject 必须放在最后，才能把它之前所有修饰器
+            // （包括 overlay 里的 BannerHost）都包进环境里。反过来写会让 BannerHost
+            // 拿不到 Session，触发 SwiftUI 的 EnvironmentObject.error() -> SIGTRAP 闪退。
             RootView()
-                .environmentObject(session)
                 .overlay(alignment: .top) { BannerHost() }
+                .environmentObject(session)
         }
     }
 #endif
