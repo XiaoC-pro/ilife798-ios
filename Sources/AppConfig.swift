@@ -27,6 +27,26 @@ enum AppConfig {
 
     static var userAgent: String { "\(uaPrefix)_ilife798_\(versionCode)" }
 
+    /// 服务端版本闸门自愈：被「请升级最新版app」拒绝时，按顺序试这些 (UA 前缀, 版本号) 组合，
+    /// 第一个通过的组合会被写回 uaPrefix/versionCode 并持久化，之后的请求都用它。
+    static let healCombos: [(String, String)] = [
+        ("iOS", "3.1.10"),
+        ("Android", "3.1.9"),
+        ("Android", "3.1.10"),
+        ("iOS", "3.1.11"),
+        ("Android", "3.1.11"),
+        ("iOS", "3.1.12"),
+        ("Android", "3.1.12"),
+        ("iOS", "3.1.20"),
+        ("Android", "3.1.20"),
+    ]
+
+    /// 是否启用自动自愈（设置页可关，关掉后完全按手填的 UA/版本号发请求）
+    static var autoHeal: Bool {
+        get { (store.object(forKey: "cfg.autoHeal") as? Bool) ?? true }
+        set { store.set(newValue, forKey: "cfg.autoHeal") }
+    }
+
     /// 积分签名盐：服务端只对 acc/score/score-send 强制验签，盐不在任何公开仓库里。
     /// 留空 → App 会禁用积分执行并给出提示，设备/账单链路不受影响。
     static var signSalt: String {

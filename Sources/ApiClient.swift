@@ -123,11 +123,17 @@ final class ApiClient: @unchecked Sendable {
         return comps?.url
     }
 
-    private func decorate(_ request: inout URLRequest, channel: Channel, token: String?, body: [String: Any]?) throws {
+    private func decorate(
+        _ request: inout URLRequest,
+        channel: Channel,
+        token: String?,
+        body: [String: Any]?,
+        combo: (ua: String, ver: String)
+    ) throws {
         request.timeoutInterval = 20
-        // 这四个头是 2026-10 官方强制版本核验后必须对齐的（见 life-798 PR #24）
-        request.setValue(AppConfig.userAgent, forHTTPHeaderField: "User-Agent")
-        request.setValue(AppConfig.versionCode, forHTTPHeaderField: "VersionCode")
+        // 这几个头是 2026-10 官方强制版本核验后必须对齐的（见 life-798 PR #24）
+        request.setValue("\(combo.ua)_ilife798_\(combo.ver)", forHTTPHeaderField: "User-Agent")
+        request.setValue(combo.ver, forHTTPHeaderField: "VersionCode")
         request.setValue(channel.rawValue, forHTTPHeaderField: "ApplicationType")
         request.setValue("zh-Hans-CN;q=1", forHTTPHeaderField: "Accept-Language")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -148,16 +154,18 @@ final class ApiClient: @unchecked Sendable {
         body: [String: Any]? = nil,
         channel: Channel,
         token: String? = nil,
-        lenient: Bool = false
+        lenient: Bool = false,
+        combo forcedCombo: (ua: String, ver: String)? = nil
     ) async throws -> [String: Any] {
         guard let url = buildURL(path, query) else {
             throw ApiError.network("网关地址不合法：\(AppConfig.gateway)")
         }
+        let combo = forcedCombo ?? (ua: AppConfig.uaPrefix, ver: AppConfig.versionCode)
         var request = URLRequest(url: url)
         request.httpMethod = method
-        try decorate(&request, channel: channel, token: token, body: body)
+        try decorate(&request, channel: channel, token: token, body: body, combo: combo)
 
-        logger?("→ \(method) \(path)\(query.isEmpty ? "" : "?" + query.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "&"))")
+        logger?("→ \(method) \(path)\(query.isEmpty ? "" : "?" + query.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "&"))  [UA \(combo.ua)_ilife798_\(combo.ver)]")
 
         let data: Data
         do {
@@ -175,10 +183,50 @@ final class ApiClient: @unchecked Sendable {
         }
         let code = jInt(obj["code"]) ?? -1
         if code != 0 {
-            // -99：登录态失效；其它码带上服务端 msg
+            // 版本闸门：服务端回「请升级最新版app」。逐个试候选 (UA, 版本) 组合，成功的组合固化下来。
+            if forcedCombo == nil, AppConfig.autoHeal, Self.looksLikeVersionGate(code: code, msg: jStr(obj["msg"]) ?? "") {
+                if let healed = try? await heal(path: path, method: method, query: query, body: body,
+                                                channel: channel, token: token, lenient: lenient) {
+                    return healed
+                }
+            }
             throw ApiError.server(code: code, msg: jStr(obj["msg"]) ?? "")
         }
         return obj
+    }
+
+    /// 是否是「版本过低」类拒绝
+    private static func looksLikeVersionGate(code: Int, msg: String) -> Bool {
+        if msg.contains("升级") || msg.contains("最新版") { return true }
+        return code == 1 && !msg.isEmpty
+    }
+
+    /// 依次尝试候选组合，第一个通过的写回配置并返回结果。
+    private func heal(
+        path: String,
+        method: String,
+        query: [String: String],
+        body: [String: Any]?,
+        channel: Channel,
+        token: String?,
+        lenient: Bool
+    ) async throws -> [String: Any] {
+        for (ua, ver) in AppConfig.healCombos {
+            if ua == AppConfig.uaPrefix && ver == AppConfig.versionCode { continue }
+            logger?("⚙ 版本核验被拒，改用 UA=\(ua) 版本=\(ver) 重试 \(path)")
+            do {
+                let obj = try await call(path, method: method, query: query, body: body,
+                                         channel: channel, token: token, lenient: lenient,
+                                         combo: (ua: ua, ver: ver))
+                AppConfig.uaPrefix = ua
+                AppConfig.versionCode = ver
+                logger?("✓ 版本核验通过：UA=\(ua) 版本=\(ver)（已保存到设置）")
+                return obj
+            } catch {
+                continue
+            }
+        }
+        throw ApiError.server(code: -1, msg: "版本核验未通过：服务端要求升级，候选组合均被拒")
     }
 
     // MARK: 登录
@@ -193,6 +241,7 @@ final class ApiClient: @unchecked Sendable {
         request.timeoutInterval = 20
         request.setValue(AppConfig.userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue(AppConfig.versionCode, forHTTPHeaderField: "VersionCode")
+        request.setValue("1,1", forHTTPHeaderField: "ApplicationType")
         logger?("→ GET /captcha/?s=\(key)")
         do {
             let (data, _) = try await session.data(for: request)

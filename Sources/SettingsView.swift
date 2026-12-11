@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("cfg.versionCode") private var versionCode = "3.1.10"
     @AppStorage("cfg.uaPrefix") private var uaPrefix = "iOS"
     @AppStorage("cfg.signSalt") private var signSalt = ""
+    @AppStorage("cfg.autoHeal") private var autoHeal = true
 
     var body: some View {
         NavigationStack {
@@ -37,10 +38,11 @@ struct SettingsView: View {
                     TextField("积分签名盐", text: $signSalt)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
+                    Toggle("版本被拒时自动重试", isOn: $autoHeal)
                 } header: {
                     Text("接口参数")
                 } footer: {
-                    Text("当前 UA：\(AppConfig.userAgent)\n官方 2026-10-20 起核验 3.1.9（本包默认 3.1.10），版本号别往低改。网关填到 /api/v1 为止。")
+                    Text("当前 UA：\(AppConfig.userAgent)\n服务端 2026-10-20 起做版本核验。开启自动重试后，一旦回「请升级最新版app」，会按 iOS/Android × 3.1.9~3.1.20 逐个试，把通过的那组写回上面的版本号。\n网关填到 /api/v1 为止。")
                 }
 
                 Section {
