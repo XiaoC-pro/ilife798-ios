@@ -12,6 +12,9 @@ struct LoginView: View {
     @State private var countdown = 0
     @State private var sending = false
     @State private var fetchingCaptcha = false
+    @State private var showLogs = false
+    @State private var showSettings = false
+    @State private var probing = false
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -103,10 +106,57 @@ struct LoginView: View {
                     Text("UA：\(AppConfig.userAgent) · 版本核验 \(AppConfig.versionCode)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                    if !session.lastFail.isEmpty {
+                        Text("最近服务端拒绝：\(session.lastFail)")
+                            .font(.caption2)
+                            .foregroundStyle(.red)
+                            .textSelection(.enabled)
+                    }
+                }
+
+                Section {
+                    Button {
+                        Task {
+                            probing = true
+                            let lines = await ApiClient.shared.probeLoginCombos(phone: phone)
+                            for line in lines { session.append(log: line) }
+                            probing = false
+                            showLogs = true
+                        }
+                    } label: {
+                        HStack {
+                            Label("登录接口自检（18 组 UA × 版本）", systemImage: "stethoscope")
+                            Spacer()
+                            if probing { ProgressView() }
+                        }
+                    }
+                    .disabled(probing)
+
+                    Button {
+                        showLogs = true
+                    } label: {
+                        Label("调试日志（\(session.logs.count)）", systemImage: "doc.text.magnifyingglass")
+                    }
+
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Label("设置（网关 / 版本号 / UA）", systemImage: "gearshape.fill")
+                    }
+                } header: {
+                    Text("登录前也能用")
+                } footer: {
+                    Text("被「请升级最新版app」拦住时，先点自检，再把日志复制出来——里面每组头的服务端原文都在。")
                 }
             }
             .navigationTitle("iLife 798")
             .task { await loadCaptcha() }
+            .sheet(isPresented: $showLogs) {
+                NavigationStack { LogView().environmentObject(session) }
+            }
+            .sheet(isPresented: $showSettings) {
+                NavigationStack { SettingsView().environmentObject(session) }
+            }
             .onReceive(ticker) { _ in
                 if countdown > 0 { countdown -= 1 }
             }

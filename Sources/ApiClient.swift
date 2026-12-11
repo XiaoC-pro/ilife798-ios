@@ -231,6 +231,61 @@ final class ApiClient: @unchecked Sendable {
 
     // MARK: 登录
 
+    // MARK: 登录前自检
+
+    /// 把候选 (UA 前缀, 版本号) 组合逐个打到登录端点，原样返回服务端 code/msg。
+    /// 用途：登录前就能看清「请升级最新版app」到底是哪组头触发的，无需 token。
+    func probeLoginCombos(phone: String) async -> [String] {
+        var out: [String] = []
+        let p = phone.count == 11 ? phone : "13000000000"
+        out.append("=== 自检开始 phone=\(p) 网关=\(AppConfig.gateway) ===")
+        for (ua, ver) in AppConfig.healCombos {
+            let r = await probe(path: "/acc/login/code",
+                                body: ["un": p, "authCode": "0000", "s": "probe"],
+                                ua: ua, ver: ver)
+            out.append("login/code  \(ua)_ilife798_\(ver)  ->  \(r)")
+        }
+        for (ua, ver) in AppConfig.healCombos {
+            let r = await probe(path: "/acc/login",
+                                body: ["authCode": "000000", "un": p],
+                                ua: ua, ver: ver)
+            out.append("login       \(ua)_ilife798_\(ver)  ->  \(r)")
+        }
+        let cap = await probe(path: "/captcha/", body: nil, ua: "iOS", ver: AppConfig.versionCode,
+                              query: ["s": "probe", "r": "1"])
+        out.append("captcha     iOS_ilife798_\(AppConfig.versionCode)  ->  \(cap)")
+        out.append("=== 自检结束 ===")
+        return out
+    }
+
+    /// 单发一次请求，不走 call()（要保留非 0 code 的原文，不抛错也不自愈）
+    private func probe(path: String, body: [String: Any]?, ua: String, ver: String,
+                       query: [String: String] = [:]) async -> String {
+        guard let url = buildURL(path, query) else { return "URL 非法" }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        req.httpMethod = body == nil && query.isEmpty ? "GET" : "POST"
+        if body == nil { req.httpMethod = "GET" }
+        req.setValue("\(ua)_ilife798_\(ver)", forHTTPHeaderField: "User-Agent")
+        req.setValue(ver, forHTTPHeaderField: "VersionCode")
+        req.setValue("1,1", forHTTPHeaderField: "ApplicationType")
+        req.setValue("zh-Hans-CN;q=1", forHTTPHeaderField: "Accept-Language")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let body {
+            req.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [])
+        }
+        do {
+            let (data, _) = try await session.data(for: req)
+            if let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                return "code=\(jInt(obj["code"]) ?? -1) msg=\(jStr(obj["msg"]) ?? "")"
+            }
+            let t = String(data: data, encoding: .utf8) ?? "<\(data.count) bytes>"
+            return "bytes=\(data.count) \(t.prefix(60))"
+        } catch {
+            return "网络错误 \(error.localizedDescription)"
+        }
+    }
+
     /// 图形验证码（PNG/JPEG 字节流）
     func captchaData(key: String) async throws -> Data {
         let stamp = String(Int(Date().timeIntervalSince1970 * 1000))

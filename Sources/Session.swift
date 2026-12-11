@@ -26,10 +26,14 @@ final class Session: ObservableObject {
     @Published var busy = false
     @Published var banner: String?
     @Published var logs: [String] = []
+    /// 最近一条与服务端版本/升级相关的原文（登录页直接显示，不用翻日志）
+    @Published var lastFail: String = ""
 
     private let store = UserDefaults.standard
 
     init() {
+        logs = store.stringArray(forKey: "log.lines") ?? []
+        lastFail = store.string(forKey: "log.lastFail") ?? ""
         deviceToken = store.string(forKey: "auth.deviceToken") ?? ""
         pointsToken = store.string(forKey: "auth.pointsToken") ?? ""
         uid = store.string(forKey: "auth.uid") ?? ""
@@ -71,6 +75,11 @@ final class Session: ObservableObject {
         let stamp = DateFormatter.hhmmss.string(from: Date())
         logs.append("[\(stamp)] \(line)")
         if logs.count > 400 { logs.removeFirst(logs.count - 400) }
+        store.set(logs, forKey: "log.lines")
+        if line.contains("升级") || line.contains("最新版") {
+            lastFail = "[\(stamp)] \(line)"
+            store.set(lastFail, forKey: "log.lastFail")
+        }
     }
 
     // MARK: 登录
