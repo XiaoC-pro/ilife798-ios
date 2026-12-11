@@ -128,13 +128,22 @@ final class ApiClient: @unchecked Sendable {
         channel: Channel,
         token: String?,
         body: [String: Any]?,
-        combo: (ua: String, ver: String)
+        combo: (ua: String, ver: String),
+        omitAppType: Bool = false,
+        fullUA: String? = nil
     ) throws {
         request.timeoutInterval = 20
         // 这几个头是 2026-10 官方强制版本核验后必须对齐的（见 life-798 PR #24）
-        request.setValue("\(combo.ua)_ilife798_\(combo.ver)", forHTTPHeaderField: "User-Agent")
+        if let fullUA {
+            request.setValue(fullUA, forHTTPHeaderField: "User-Agent")
+        } else {
+            request.setValue("\(combo.ua)_ilife798_\(combo.ver)", forHTTPHeaderField: "User-Agent")
+        }
         request.setValue(combo.ver, forHTTPHeaderField: "VersionCode")
-        request.setValue(channel.rawValue, forHTTPHeaderField: "ApplicationType")
+        // 登录必须伪装成官方 iOS 客户端，官方登录请求不带 ApplicationType
+        if !omitAppType {
+            request.setValue(channel.rawValue, forHTTPHeaderField: "ApplicationType")
+        }
         request.setValue("zh-Hans-CN;q=1", forHTTPHeaderField: "Accept-Language")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token, !token.isEmpty {
@@ -155,7 +164,9 @@ final class ApiClient: @unchecked Sendable {
         channel: Channel,
         token: String? = nil,
         lenient: Bool = false,
-        combo forcedCombo: (ua: String, ver: String)? = nil
+        combo forcedCombo: (ua: String, ver: String)? = nil,
+        omitAppType: Bool = false,
+        fullUA: String? = nil
     ) async throws -> [String: Any] {
         guard let url = buildURL(path, query) else {
             throw ApiError.network("网关地址不合法：\(AppConfig.gateway)")
@@ -163,7 +174,10 @@ final class ApiClient: @unchecked Sendable {
         let combo = forcedCombo ?? (ua: AppConfig.uaPrefix, ver: AppConfig.versionCode)
         var request = URLRequest(url: url)
         request.httpMethod = method
-        try decorate(&request, channel: channel, token: token, body: body, combo: combo)
+        try decorate(
+            &request, channel: channel, token: token, body: body,
+            combo: combo, omitAppType: omitAppType, fullUA: fullUA
+        )
 
         logger?("→ \(method) \(path)\(query.isEmpty ? "" : "?" + query.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: "&"))  [UA \(combo.ua)_ilife798_\(combo.ver)]")
 
@@ -327,21 +341,28 @@ final class ApiClient: @unchecked Sendable {
         return jStr(obj["msg"]) ?? "验证码已发送"
     }
 
-    /// 登录：官方 `LoginParm` = {un, authCode, openCode} + 查询串上的 sign。
-    /// 可用客户端的真实请求形态（从二进制里读出来的）：
-    ///   POST /acc/login?sign=<md5>            ← 查询串只有 sign 一个参数
-    ///   body {authCode, un, openCode:"", cid:…}
-    ///   sign = md5("authCode=<短信码>&un=<手机号>" + APP_SIGN_SALT)  小写 hex
+    /// 登录：服务端对 /acc/login 强制验签（2026-11 起）。
+    /// 已对真实服务端验证过的形态：
+    ///   POST /acc/login?sign=<md5>           ← 查询串只有 sign
+    ///   body {"authCode": <短信码>, "un": <手机号>}   ← 不能带 openCode / cid
+    ///   头：唯一可用身份是官方 iOS 客户端
+    ///       User-Agent: iLife798/3.1.9 (iPhone; iOS 17.0; Scale/3.00) iOS_ilife798_3.1.9
+    ///       VersionCode: 3.1.9，且不要发 ApplicationType
+    ///   sign = md5("authCode=<短信码>&un=<手机号>" + 登录盐)  小写 hex
     func login(phone: String, smsCode: String, channel: Channel) async throws -> (token: String, uid: String) {
         let raw = "authCode=\(smsCode)&un=\(phone)" + AppConfig.loginSignSalt
         let sign = Signer.md5(raw)
-        let body: [String: Any] = [
-            "authCode": smsCode,
-            "un": phone,
-            "openCode": "",
-            "cid": AppConfig.loginCid,
-        ]
-        let obj = try await call("/acc/login", method: "POST", query: ["sign": sign], body: body, channel: channel)
+        let body: [String: Any] = ["authCode": smsCode, "un": phone]
+        let obj = try await call(
+            "/acc/login",
+            method: "POST",
+            query: ["sign": sign],
+            body: body,
+            channel: channel,
+            combo: ("iOS", AppConfig.loginVersion),
+            omitAppType: true,
+            fullUA: AppConfig.loginUserAgent
+        )
         let al = jObj(jObj(obj["data"])?["al"])
         let token = jStr(al?["token"]) ?? ""
         let uid = jStr(al?["uid"]) ?? ""

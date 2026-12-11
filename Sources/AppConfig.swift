@@ -54,13 +54,14 @@ enum AppConfig {
         set { store.set(newValue, forKey: "cfg.signSalt") }
     }
 
-    /// 登录签名盐（APP_SIGN_SALT）。官方 /acc/login 的查询串签名用：
-    /// sign = md5("authCode=<短信码>&un=<手机号>" + 盐)。
-    /// 该盐从第三方可用客户端二进制里取出，官方 APK 里它被放进原生库 liboct.so。
-    static let loginSignSalt = "AbCdEfGhIjKlMnOpQrStUvWxYz12345"
+    /// 登录签名盐。官方 /acc/login 的查询串签名用：
+    /// sign = md5("authCode=<短信码>&un=<手机号>" + 盐)，小写 hex。
+    /// 该常量来自官方 iOS 客户端 3.1.9，已被真实服务端验证（drink_798 的签名规范文档）。
+    static let loginSignSalt = "aB3dF6hJ9kL2nP5rT8wY1eG4iM7oQ0v"
 
-    /// 登录请求体里的渠道号（官方 LoginParm 无此字段，但可用客户端会带，服务端不校验具体值）
-    static let loginCid = "drinkwaterapp123456789"
+    /// 登录请求的伪装身份：官方 iOS 客户端 3.1.9（登录与其他接口的身份不同，登录后 token 不受影响）
+    static let loginVersion = "3.1.9"
+    static let loginUserAgent = "iLife798/3.1.9 (iPhone; iOS 17.0; Scale/3.00) iOS_ilife798_3.1.9"
 
     static var gatewayTrimmed: String {
         var g = gateway.trimmingCharacters(in: .whitespacesAndNewlines)
