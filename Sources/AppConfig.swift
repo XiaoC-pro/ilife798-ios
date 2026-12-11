@@ -13,8 +13,9 @@ enum AppConfig {
     }
 
     /// 官方生产版本号。2026-10-20 起服务端强制核验，低于 3.1.9 的 /dev/start 会回「请升级最新版app」
+    /// 本包默认对齐 3.1.10（改这里 + 设置页默认值，装到手机上显示的版本号见 project.yml 的 MARKETING_VERSION）
     static var versionCode: String {
-        get { store.string(forKey: "cfg.versionCode") ?? "3.1.9" }
+        get { store.string(forKey: "cfg.versionCode") ?? "3.1.10" }
         set { store.set(newValue, forKey: "cfg.versionCode") }
     }
 

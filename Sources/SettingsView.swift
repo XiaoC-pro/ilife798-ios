@@ -4,7 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var session: Session
 
     @AppStorage("cfg.gateway") private var gateway = "https://i.ilife798.com/api/v1"
-    @AppStorage("cfg.versionCode") private var versionCode = "3.1.9"
+    @AppStorage("cfg.versionCode") private var versionCode = "3.1.10"
     @AppStorage("cfg.uaPrefix") private var uaPrefix = "iOS"
     @AppStorage("cfg.signSalt") private var signSalt = ""
 
@@ -40,7 +40,7 @@ struct SettingsView: View {
                 } header: {
                     Text("接口参数")
                 } footer: {
-                    Text("当前 UA：\(AppConfig.userAgent)\n官方 2026-10-20 起核验 3.1.9，版本号别往低改。网关填到 /api/v1 为止。")
+                    Text("当前 UA：\(AppConfig.userAgent)\n官方 2026-10-20 起核验 3.1.9（本包默认 3.1.10），版本号别往低改。网关填到 /api/v1 为止。")
                 }
 
                 Section {
