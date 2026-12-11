@@ -1,0 +1,33 @@
+name: build-ios-ipa
+
+# 在 GitHub 上免费出未签名 IPA：Actions 跑完在 Artifacts 里下载，
+# 再用 Sideloadly / AltStore / ESign 自签装到自己手机上。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 编译未签名 IPA
+        run: |
+          chmod +x scripts/build-unsigned-ipa.sh
+          ./scripts/build-unsigned-ipa.sh
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ILife798-unsigned-ipa
+          path: build/dist/*.ipa
+          if-no-files-found: error

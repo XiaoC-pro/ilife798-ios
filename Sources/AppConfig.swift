@@ -1,0 +1,47 @@
+import Foundation
+
+/// 运行时可改的构建参数。
+/// 默认值来自公开情报（life-798 PR #24 / deerlu / KMP 客户端），全部可在 App 内「设置」里改，
+/// 不用重新编译就能试不同的网关、版本号、通道。
+enum AppConfig {
+    private static let store = UserDefaults.standard
+
+    /// 官方网关：官网接口前缀 /api/v1，实测 https://i.ilife798.com/api/v1/ui/app/master 返回 {"code":0}
+    static var gateway: String {
+        get { store.string(forKey: "cfg.gateway") ?? "https://i.ilife798.com/api/v1" }
+        set { store.set(newValue, forKey: "cfg.gateway") }
+    }
+
+    /// 官方生产版本号。2026-10-20 起服务端强制核验，低于 3.1.9 的 /dev/start 会回「请升级最新版app」
+    static var versionCode: String {
+        get { store.string(forKey: "cfg.versionCode") ?? "3.1.9" }
+        set { store.set(newValue, forKey: "cfg.versionCode") }
+    }
+
+    /// UA 前缀：Android 或 iOS
+    static var uaPrefix: String {
+        get { store.string(forKey: "cfg.uaPrefix") ?? "iOS" }
+        set { store.set(newValue, forKey: "cfg.uaPrefix") }
+    }
+
+    static var userAgent: String { "\(uaPrefix)_ilife798_\(versionCode)" }
+
+    /// 积分签名盐：服务端只对 acc/score/score-send 强制验签，盐不在任何公开仓库里。
+    /// 留空 → App 会禁用积分执行并给出提示，设备/账单链路不受影响。
+    static var signSalt: String {
+        get { store.string(forKey: "cfg.signSalt") ?? "" }
+        set { store.set(newValue, forKey: "cfg.signSalt") }
+    }
+
+    static var gatewayTrimmed: String {
+        var g = gateway.trimmingCharacters(in: .whitespacesAndNewlines)
+        while g.hasSuffix("/") { g.removeLast() }
+        return g
+    }
+
+    static func resetToDefault() {
+        store.removeObject(forKey: "cfg.gateway")
+        store.removeObject(forKey: "cfg.versionCode")
+        store.removeObject(forKey: "cfg.uaPrefix")
+    }
+}
