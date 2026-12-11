@@ -222,6 +222,16 @@ final class ApiClient: @unchecked Sendable {
                 AppConfig.versionCode = ver
                 logger?("✓ 版本核验通过：UA=\(ua) 版本=\(ver)（已保存到设置）")
                 return obj
+            } catch let ApiError.server(code, msg) {
+                // 关键：只要不再是「升级」类拒绝，就说明这组头已经过了版本闸门。
+                // 比如回「短信验证码错误」，那是业务错误，不是版本错误 —— 必须固化这组头并把真实错误抛给界面。
+                if !Self.looksLikeVersionGate(code: code, msg: msg) {
+                    AppConfig.uaPrefix = ua
+                    AppConfig.versionCode = ver
+                    logger?("✓ 版本核验通过：UA=\(ua) 版本=\(ver)（真实返回：\(msg)，已保存到设置）")
+                    throw ApiError.server(code: code, msg: msg)
+                }
+                continue
             } catch {
                 continue
             }

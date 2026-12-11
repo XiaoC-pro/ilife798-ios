@@ -24,7 +24,7 @@ targets:
         PRODUCT_NAME: ILife798
         PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios
         MARKETING_VERSION: "3.1.10"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Support/Info.plist
@@ -48,7 +48,7 @@ targets:
         PRODUCT_NAME: ILife798Probe
         PRODUCT_BUNDLE_IDENTIFIER: com.github.ilife798.ios
         MARKETING_VERSION: "3.1.10"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Support/Probe-Info.plist

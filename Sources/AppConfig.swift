@@ -12,10 +12,10 @@ enum AppConfig {
         set { store.set(newValue, forKey: "cfg.gateway") }
     }
 
-    /// 官方生产版本号。2026-10-20 起服务端强制核验，低于 3.1.9 的 /dev/start 会回「请升级最新版app」
-    /// 本包默认对齐 3.1.10（改这里 + 设置页默认值，装到手机上显示的版本号见 project.yml 的 MARKETING_VERSION）
+    /// 官方生产版本号。实测（2026-12-11）：iOS 平台最低要 3.1.11，发 iOS_ilife798_3.1.10 会在 /acc/login 回「请升级最新版应用」；
+    /// Android 平台 3.1.9 即可通过。故默认 3.1.11，UA 前缀 iOS。
     static var versionCode: String {
-        get { store.string(forKey: "cfg.versionCode") ?? "3.1.10" }
+        get { store.string(forKey: "cfg.versionCode") ?? "3.1.11" }
         set { store.set(newValue, forKey: "cfg.versionCode") }
     }
 
@@ -30,12 +30,12 @@ enum AppConfig {
     /// 服务端版本闸门自愈：被「请升级最新版app」拒绝时，按顺序试这些 (UA 前缀, 版本号) 组合，
     /// 第一个通过的组合会被写回 uaPrefix/versionCode 并持久化，之后的请求都用它。
     static let healCombos: [(String, String)] = [
-        ("iOS", "3.1.10"),
+        ("iOS", "3.1.11"),
+        ("iOS", "3.1.12"),
         ("Android", "3.1.9"),
         ("Android", "3.1.10"),
-        ("iOS", "3.1.11"),
         ("Android", "3.1.11"),
-        ("iOS", "3.1.12"),
+        ("iOS", "3.1.13"),
         ("Android", "3.1.12"),
         ("iOS", "3.1.20"),
         ("Android", "3.1.20"),

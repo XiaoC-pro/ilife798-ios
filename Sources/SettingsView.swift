@@ -5,7 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject private var session: Session
 
     @AppStorage("cfg.gateway") private var gateway = "https://i.ilife798.com/api/v1"
-    @AppStorage("cfg.versionCode") private var versionCode = "3.1.10"
+    @AppStorage("cfg.versionCode") private var versionCode = "3.1.11"
     @AppStorage("cfg.uaPrefix") private var uaPrefix = "iOS"
     @AppStorage("cfg.signSalt") private var signSalt = ""
     @AppStorage("cfg.autoHeal") private var autoHeal = true
