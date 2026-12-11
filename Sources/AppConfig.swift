@@ -59,6 +59,9 @@ enum AppConfig {
     /// 该盐从第三方可用客户端二进制里取出，官方 APK 里它被放进原生库 liboct.so。
     static let loginSignSalt = "AbCdEfGhIjKlMnOpQrStUvWxYz12345"
 
+    /// 登录请求体里的渠道号（官方 LoginParm 无此字段，但可用客户端会带，服务端不校验具体值）
+    static let loginCid = "drinkwaterapp123456789"
+
     static var gatewayTrimmed: String {
         var g = gateway.trimmingCharacters(in: .whitespacesAndNewlines)
         while g.hasSuffix("/") { g.removeLast() }

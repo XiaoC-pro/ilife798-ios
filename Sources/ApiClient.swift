@@ -327,15 +327,21 @@ final class ApiClient: @unchecked Sendable {
         return jStr(obj["msg"]) ?? "验证码已发送"
     }
 
-    /// 登录：官方 `LoginParm` 只有三个字段 {un, authCode, openCode}，并且查询串上带 sign。
-    /// 官方签名：sign = md5("authCode=<短信码>&un=<手机号>" + APP_SIGN_SALT)
-    /// 缺 openCode / 缺 sign 都会被后端当成「非正版客户端」→ 回「请升级最新版应用」。
+    /// 登录：官方 `LoginParm` = {un, authCode, openCode} + 查询串上的 sign。
+    /// 可用客户端的真实请求形态（从二进制里读出来的）：
+    ///   POST /acc/login?sign=<md5>            ← 查询串只有 sign 一个参数
+    ///   body {authCode, un, openCode:"", cid:…}
+    ///   sign = md5("authCode=<短信码>&un=<手机号>" + APP_SIGN_SALT)  小写 hex
     func login(phone: String, smsCode: String, channel: Channel) async throws -> (token: String, uid: String) {
         let raw = "authCode=\(smsCode)&un=\(phone)" + AppConfig.loginSignSalt
         let sign = Signer.md5(raw)
-        let query = ["authCode": smsCode, "openCode": "", "un": phone, "sign": sign]
-        let body: [String: Any] = ["openCode": "", "authCode": smsCode, "un": phone, "sign": sign]
-        let obj = try await call("/acc/login", method: "POST", query: query, body: body, channel: channel)
+        let body: [String: Any] = [
+            "authCode": smsCode,
+            "un": phone,
+            "openCode": "",
+            "cid": AppConfig.loginCid,
+        ]
+        let obj = try await call("/acc/login", method: "POST", query: ["sign": sign], body: body, channel: channel)
         let al = jObj(jObj(obj["data"])?["al"])
         let token = jStr(al?["token"]) ?? ""
         let uid = jStr(al?["uid"]) ?? ""
